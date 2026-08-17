@@ -1,61 +1,64 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
+import { MicButton } from '@/components/MicButton';
+import { ModeSwitcher } from '@/components/ModeSwitcher';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { TranslationCard } from '@/components/TranslationCard';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTranslator } from '@/hooks/use-translator';
+import type { Mode } from '@/types';
 
 export default function HomeScreen() {
+  const [mode, setMode] = useState<Mode>('auto');
+  const {
+    appState,
+    sourceText,
+    sourceLang,
+    translatedText,
+    targetLang,
+    errorMessage,
+    startListening,
+    stopListening,
+  } = useTranslator(mode);
+
+  const handleMicPress = () => {
+    if (appState === 'listening') {
+      stopListening();
+    } else {
+      startListening();
+    }
+  };
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
+        <ThemedText type="title" style={styles.title}>
+          Voice Translator
         </ThemedText>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
+        <ModeSwitcher mode={mode} onChange={setMode} />
+
+        <ThemedView style={styles.cards}>
+          <TranslationCard label="You said" text={sourceText} lang={sourceLang} />
+          <TranslationCard
+            label="Translation"
+            text={translatedText}
+            lang={targetLang}
+            loading={appState === 'translating'}
+            speakable
           />
         </ThemedView>
 
-        {Platform.OS === 'web' && <WebBadge />}
+        {appState === 'error' && !!errorMessage && (
+          <ThemedView type="backgroundElement" style={styles.errorBanner}>
+            <ThemedText type="small">{errorMessage}</ThemedText>
+          </ThemedView>
+        )}
+
+        <MicButton appState={appState} onPress={handleMicPress} />
       </SafeAreaView>
     </ThemedView>
   );
@@ -64,35 +67,31 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    alignItems: 'center',
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
+    width: '100%',
     maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
     paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.four,
+    paddingBottom: Spacing.three,
+    alignItems: 'center',
     gap: Spacing.four,
   },
   title: {
-    textAlign: 'center',
+    fontSize: 28,
+    lineHeight: 34,
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
+  cards: {
+    flex: 1,
     alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    justifyContent: 'center',
+    gap: Spacing.three,
+  },
+  errorBanner: {
+    alignSelf: 'stretch',
+    borderRadius: Spacing.two,
+    padding: Spacing.three,
   },
 });
