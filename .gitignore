@@ -33,7 +33,7 @@ yarn-error.*
 # local env files
 .env
 .env*.local
-"Api-Keys for speech and translations.txt"
+Api-Keys for speech and translations.txt
 
 # typescript
 *.tsbuildinfo

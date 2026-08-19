@@ -48,7 +48,8 @@
           "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone to hear what you say.",
           "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to use speech recognition to transcribe what you say.",
           "androidSpeechServicePackages": [
-            "com.google.android.googlequicksearchbox"
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
           ]
         }
       ]
@@ -56,6 +57,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "2512e8e7-ddb0-4789-98a8-0b156b17aa45"
+      }
     }
   }
 }

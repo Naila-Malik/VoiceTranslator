@@ -20,7 +20,7 @@ export function ModeSwitcher({ mode, onChange }: ModeSwitcherProps) {
       selectedIndex={MODES.indexOf(mode)}
       onChange={(event) => onChange(MODES[event.nativeEvent.selectedSegmentIndex])}
       tintColor={theme.accent}
-      style={{ alignSelf: 'stretch', minHeight: 40, backgroundColor: theme.backgroundElement }}
+      style={{ alignSelf: 'stretch', minHeight: 40 }}
     />
   );
 }

@@ -1,5 +1,5 @@
 import * as Speech from 'expo-speech';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -34,11 +34,12 @@ export function TranslationCard({ label, text, lang, loading, speakable }: Trans
       </View>
 
       <View style={styles.body}>
-        <ThemedText
-          style={[styles.text, isRTL && styles.rtlText]}
-          numberOfLines={6}>
-          {text || ' '}
-        </ThemedText>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          nestedScrollEnabled>
+          <ThemedText style={[styles.text, isRTL && styles.rtlText]}>{text || ' '}</ThemedText>
+        </ScrollView>
 
         {loading && <ActivityIndicator color={theme.accent} />}
 
@@ -68,12 +69,18 @@ const styles = StyleSheet.create({
   },
   body: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.two,
     minHeight: 48,
   },
+  scroll: {
+    maxHeight: 160,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
   text: {
-    flex: 1,
+    flexGrow: 1,
     textAlign: 'left',
   },
   rtlText: {
