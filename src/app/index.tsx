@@ -49,18 +49,6 @@ export default function HomeScreen() {
 
           <ModeSwitcher mode={mode} onChange={setMode} />
 
-          {mode === "auto" && (
-            <ThemedText
-              type="small"
-              themeColor="textSecondary"
-              style={styles.autoHint}
-            >
-              Auto can switch languages mid-sentence on some newer Android
-              phones, but isn&apos;t guaranteed everywhere (and never on
-              iPhone). For reliable Urdu, pick &quot;UR → EN&quot;.
-            </ThemedText>
-          )}
-
           <ThemedView style={styles.cards}>
             <TranslationCard
               label="You said"
@@ -143,10 +131,6 @@ const styles = StyleSheet.create({
   cards: {
     alignSelf: "stretch",
     gap: Spacing.three,
-  },
-  autoHint: {
-    alignSelf: "stretch",
-    textAlign: "center",
   },
   errorBanner: {
     alignSelf: "stretch",

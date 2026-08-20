@@ -104,6 +104,15 @@ export function useSpeechToText({
   // (e.g. because the switch service or its offline model isn't available on this device).
   const languageSwitchActiveRef = useRef(false);
   const switchFallbackTriedRef = useRef(false);
+  // Whether we've already restarted the session as a plain single-locale one after the
+  // on-device switch confirmed which language is being spoken - see 'languagedetection' below.
+  const switchRestartedRef = useRef(false);
+  // Locale to restart with once the aborted on-device switch session has fully wound down -
+  // set by 'languagedetection', consumed by the 'aborted' branch of the error handler.
+  const pendingRestartLocaleRef = useRef<string | null>(null);
+  // Guards against the switch-restart re-activating the mic if the user hits stop() in the
+  // brief window between the internal abort() and the restart actually happening.
+  const manualStopRef = useRef(false);
 
   const startPlain = useCallback((startLang: string) => {
     activeLangRef.current = startLang;
@@ -120,6 +129,32 @@ export function useSpeechToText({
 
   useSpeechRecognitionEvent('start', () => setStatus('listening'));
 
+  // The on-device switch session is only used to answer "which language is this" - Google's
+  // on-device Urdu model tends to transliterate into Roman Urdu (Latin letters) rather than
+  // real Urdu script, unlike the online model. So as soon as it confirms a language other than
+  // the one we started in, abort it and restart with a plain online session in that language -
+  // the same reliable path explicit ur-en/en-ur modes already use - instead of trusting the
+  // on-device transcript. The actual restart happens once the 'aborted' error below confirms
+  // the old session has wound down, so we don't race a start() against an in-flight session.
+  useSpeechRecognitionEvent('languagedetection', (event) => {
+    if (!languageSwitchActiveRef.current || switchRestartedRef.current) return;
+
+    const detectedPrefix = event.detectedLanguage.split('-')[0].toLowerCase();
+    const initialPrefix = lang.split('-')[0].toLowerCase();
+    if (detectedPrefix === initialPrefix) return;
+
+    const matchedLocale = languageSwitchLocales?.find(
+      (locale) => locale.split('-')[0].toLowerCase() === detectedPrefix,
+    );
+    if (!matchedLocale) return;
+
+    switchRestartedRef.current = true;
+    pendingRestartLocaleRef.current = matchedLocale;
+    transcriptRef.current = '';
+    onInterimResult?.('');
+    ExpoSpeechRecognitionModule.abort();
+  });
+
   useSpeechRecognitionEvent('result', (event) => {
     const transcript = event.results[0]?.transcript ?? '';
     transcriptRef.current = transcript;
@@ -132,6 +167,11 @@ export function useSpeechToText({
 
   // Fires automatically once the recognizer detects silence, or after a manual stop().
   useSpeechRecognitionEvent('end', () => {
+    // An abort-and-restart (see 'languagedetection' above) is in flight - this 'end' belongs
+    // to the session we're discarding, not a real stop. The restarted session's own 'end'
+    // will fire the real outcome.
+    if (pendingRestartLocaleRef.current) return;
+
     const transcript = transcriptRef.current.trim();
     transcriptRef.current = '';
     if (transcript) {
@@ -143,6 +183,17 @@ export function useSpeechToText({
   });
 
   useSpeechRecognitionEvent('error', (event) => {
+    // We only ever call abort() ourselves, to cancel the on-device switch session once
+    // 'languagedetection' has told us which language to restart in - never surface it as a
+    // user-facing error. Wait for this confirmation that the old session has actually wound
+    // down before starting the new one, so we don't race a start() against an in-flight session.
+    if (event.error === 'aborted') {
+      const restartLocale = pendingRestartLocaleRef.current;
+      pendingRestartLocaleRef.current = null;
+      if (restartLocale && !manualStopRef.current) startPlain(restartLocale);
+      return;
+    }
+
     // A language-switch session (see the languageSwitchLocales branch in start() below) can
     // fail for reasons that don't apply to plain single-locale recognition - the "com.google.android.as"
     // service isn't present, or the offline model for the spoken language isn't downloaded.
@@ -198,6 +249,9 @@ export function useSpeechToText({
 
     fallbackTriedRef.current = false;
     switchFallbackTriedRef.current = false;
+    switchRestartedRef.current = false;
+    pendingRestartLocaleRef.current = null;
+    manualStopRef.current = false;
 
     if (languageSwitchLocales && languageSwitchLocales.length > 1 && supportsLanguageSwitching()) {
       activeLangRef.current = lang;
@@ -223,6 +277,7 @@ export function useSpeechToText({
   }, [lang, languageSwitchLocales, onError, startPlain]);
 
   const stop = useCallback(() => {
+    manualStopRef.current = true;
     ExpoSpeechRecognitionModule.stop();
   }, []);
 
