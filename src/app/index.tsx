@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MicButton } from "@/components/MicButton";
@@ -20,11 +20,8 @@ export default function HomeScreen() {
     translatedText,
     targetLang,
     errorMessage,
-    languageUnsupported,
-    languageNotDownloaded,
     startListening,
     stopListening,
-    downloadLanguage,
   } = useTranslator(mode);
 
   const handleMicPress = () => {
@@ -67,28 +64,6 @@ export default function HomeScreen() {
           {appState === "error" && !!errorMessage && (
             <ThemedView type="backgroundElement" style={styles.errorBanner}>
               <ThemedText type="small">{errorMessage}</ThemedText>
-              {languageNotDownloaded && (
-                <Pressable onPress={downloadLanguage} hitSlop={8}>
-                  <ThemedText
-                    type="small"
-                    themeColor="accent"
-                    style={styles.errorAction}
-                  >
-                    Download language pack
-                  </ThemedText>
-                </Pressable>
-              )}
-              {languageUnsupported && mode !== "auto" && (
-                <Pressable onPress={() => setMode("auto")} hitSlop={8}>
-                  <ThemedText
-                    type="small"
-                    themeColor="accent"
-                    style={styles.errorAction}
-                  >
-                    Switch to Auto mode
-                  </ThemedText>
-                </Pressable>
-              )}
             </ThemedView>
           )}
 
@@ -137,8 +112,5 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.two,
     padding: Spacing.three,
     gap: Spacing.two,
-  },
-  errorAction: {
-    fontWeight: "600",
   },
 });

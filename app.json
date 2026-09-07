@@ -10,8 +10,8 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to use speech recognition to transcribe what you say.",
-        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone to hear what you say."
+        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone to hear what you say.",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "bundleIdentifier": "com.anonymous.VoiceTranslator"
     },
@@ -43,14 +43,15 @@
         }
       ],
       [
-        "expo-speech-recognition",
+        "@siteed/audio-studio",
         {
-          "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone to hear what you say.",
-          "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to use speech recognition to transcribe what you say.",
-          "androidSpeechServicePackages": [
-            "com.google.android.googlequicksearchbox",
-            "com.google.android.as"
-          ]
+          "enablePhoneStateHandling": false,
+          "enableNotifications": false,
+          "enableBackgroundAudio": false,
+          "enableDeviceDetection": false,
+          "iosConfig": {
+            "microphoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone to hear what you say."
+          }
         }
       ]
     ],
